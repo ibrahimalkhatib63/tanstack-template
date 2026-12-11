@@ -25,6 +25,11 @@ function Privacy() {
             <strong>Usage counts.</strong> A daily count of messages you send, used to limit abuse.
           </li>
           <li>
+            <strong>Diagnostics.</strong> Crash and performance information (device and browser
+            type, error details, and anonymized session recordings in which all text is masked),
+            collected to fix bugs.
+          </li>
+          <li>
             <strong>Reports.</strong> If you report an AI response, we store that response and your
             report.
           </li>
@@ -48,6 +53,9 @@ function Privacy() {
           </li>
           <li>
             <strong>Apple.</strong> Provides Sign in with Apple.
+          </li>
+          <li>
+            <strong>Sentry.</strong> Receives diagnostics described above.
           </li>
         </ul>
 

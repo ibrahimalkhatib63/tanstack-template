@@ -12,8 +12,9 @@ export function initSentry() {
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({
-        maskAllText: false,
-        blockAllMedia: false,
+        // Chat content is private: never record it in session replays.
+        maskAllText: true,
+        blockAllMedia: true,
       }),
     ],
     // Performance Monitoring
