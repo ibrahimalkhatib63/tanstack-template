@@ -51,6 +51,27 @@
   .links a small{display:block;direction:rtl;text-align:right;color:var(--muted);font-size:12px;margin-top:2px}
   .note{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.9;background:#1c1408;border:1px solid #3a2a0c;color:#f2c879}
   .step{margin-top:22px;padding:11px 13px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  .wz-btn{border:1px solid #3b82f6;background:#10264a;color:#cfe0ff;font-family:var(--font);font-size:13px;padding:7px 14px;border-radius:99px;cursor:pointer}
+  .wz-btn:hover{background:#17356a}
+  .opt{display:block;width:100%;text-align:right;font-family:var(--font);font-size:14px;color:var(--text);background:#0d1520;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;line-height:1.8}
+  .opt:hover{border-color:#3b82f6;background:#101c2e}
+  .opt small{display:block;color:var(--muted);font-size:12px}
+  .bar{height:6px;background:#0d1520;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0 16px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22c55e);transition:.4s}
+  .st{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#0d1520}
+  .st.done{opacity:.55}.st.todo{opacity:.4}
+  .st.cur{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6 inset}
+  .st .n{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#16233a;font-size:12px;margin-inline-end:8px}
+  .st.done .n{background:#14532d;color:#86efac}
+  .st b{font-size:14px}
+  .st p{font-size:13px;color:var(--muted);line-height:1.85;margin-top:6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{font-family:var(--font);font-size:13px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#121c2b;color:var(--text);cursor:pointer}
+  .btn.pri{background:#1d4ed8;border-color:#1d4ed8}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .gate{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.8;color:#f2c879}
+  .gate input{margin-top:6px}
+  .back{background:none;border:0;color:var(--muted);font-family:var(--font);font-size:12.5px;cursor:pointer;margin-bottom:12px}
   @media (max-width:980px){
     main{grid-template-columns:1fr}
     #map-wrap{position:static;height:auto}
@@ -62,13 +83,14 @@
 <header>
   <h1>مركز الأمن السيبراني</h1>
   <span>خريطة ذهنية تفاعلية للتعلم والدفاع</span>
-  <div class="badge">الخطوة 2 من 5 — المحتوى والأوامر</div>
+  <button class="wz-btn" id="wz-open" type="button">🧭 المرشد: وش تبي تسوي؟</button>
+  <div class="badge">الخطوة 3 من 5 — المرشد التفاعلي</div>
 </header>
 <div class="warn">⚠ كل الأوامر في هذه الصفحة للاستخدام على أنظمتك أنت، أو على أهداف لديك إذن مكتوب بفحصها، أو داخل مختبر تعليمي. استبدل <b dir="ltr">target.com</b> و<b dir="ltr">192.168.1.0/24</b> بهدفك المصرّح به فقط.</div>
 
 <main>
   <div id="map-wrap"><svg id="map" viewBox="0 0 800 800" role="img" aria-label="الخريطة الذهنية"></svg></div>
-  <aside id="panel"><div class="empty">اضغط على أي مجال في الخريطة<br>لتظهر تفاصيله وأوامره هنا.</div></aside>
+  <aside id="panel"><div class="empty">اضغط على أي مجال في الخريطة<br>لتظهر تفاصيله وأوامره هنا.<br><br><button class="btn pri" type="button" id="wz-open2">أو ابدأ المرشد ليرتب لك المسار</button></div></aside>
 </main>
 
 <script>
@@ -241,9 +263,14 @@ el("text",{x:cx,y:cy-4},cg).textContent="الأمن";
 el("text",{x:cx,y:cy+18},cg).textContent="السيبراني";
 
 const panel=document.getElementById("panel");
-function select(d, push=true){
+const wz={active:false,goal:null,level:null,step:0,authorized:false};
+function highlight(d){
   document.querySelectorAll(".node").forEach(n=>n.classList.toggle("active",n.dataset.id===d.id));
   links.forEach(l=>{const on=l.dataset.id===d.id;l.style.stroke=on?d.c:"";l.style.strokeWidth=on?4:2});
+}
+function select(d, push=true){
+  wz.active=false;
+  highlight(d);
   panel.innerHTML=`
     <h2 style="color:${d.c}">${esc(d.t)}</h2>
     <p class="sub">${esc(d.d)}</p>
@@ -278,6 +305,113 @@ DOMAINS.forEach(d=>{
   g.addEventListener("click",()=>select(d));
   g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d)}});
 });
+
+/* ===== المرشد ===== */
+const GOALS = {
+ learn:{t:"أتعلم الأمن السيبراني من الصفر", s:"مسار تعليمي مرتب من البيئة إلى التطبيق"},
+ bounty:{t:"أدخل عالم Bug Bounty", s:"من اختيار برنامج إلى كتابة تقرير"},
+ audit:{t:"أفحص موقعي أو شبكتي", s:"فحص ذاتي لأنظمة أملكها فقط", gate:true},
+ defend:{t:"أحمي شبكة أو سحابة", s:"تقوية الدفاع والمراقبة"},
+ osint:{t:"أقيّم بصمتي الرقمية (OSINT)", s:"ما الذي يظهر عني أو عن مؤسستي علناً"}
+};
+const PLANS = {
+ learn:{pre:[{d:"kali",h:"جهّز مختبراً معزولاً",p:"ثبّت Kali داخل آلة افتراضية (VirtualBox أو VMware) ولا تختبر عليها إلا ما تملكه. أول أمر بعد التثبيت هو تحديث النظام.",c:"sudo apt update && sudo apt full-upgrade -y"}],
+  core:[
+   {d:"owasp",h:"افهم أخطر الثغرات",p:"اقرأ الفئات العشر مع سطر الدفاع لكل واحدة، ثم شغّل مختبراً على جهازك لتراها بعينك.",c:"docker run -d --name juice -p 127.0.0.1:3000:3000 bkimminich/juice-shop"},
+   {d:"net",h:"افهم ما يجري على جهازك",p:"قبل أن تفحص غيرك، اعرف المنافذ المفتوحة عندك ولماذا.",c:"sudo ss -tulpn"},
+   {d:"kali",h:"تعلّم أول أداة: Nmap",p:"على شبكتك المنزلية فقط. افهم الفرق بين اكتشاف الأجهزة وفحص الخدمات.",c:"nmap -sn 192.168.1.0/24"},
+   {d:"github",h:"ابنِ مكتبتك المرجعية",p:"حمّل المراجع لتقرأها دون اتصال، وصِر تبحث فيها بدل الحفظ.",c:"git clone --depth 1 https://github.com/swisskyrepo/PayloadsAllTheThings.git"},
+   {d:"kali",h:"تدرب على منصة مرشدة",p:"افتح TryHackMe أو PortSwigger Academy وأكمل مساراً واحداً بالكامل قبل أي شيء آخر."}]},
+ bounty:{pre:[{d:"owasp",h:"تدرب في مختبر قبل أي برنامج حقيقي",p:"شغّل Juice Shop على جهازك وحلّ 5 تحديات على الأقل. التدريب على أهداف حقيقية وأنت مبتدئ يُنتج تقارير مكررة ومرفوضة.",c:"docker run -d --name juice -p 127.0.0.1:3000:3000 bkimminich/juice-shop"}],
+  core:[
+   {d:"bounty",h:"اختر برنامجاً واقرأ نطاقه حرفياً",p:"ابدأ ببرنامج فيه نطاق واسع وسياسة واضحة. دوّن الأهداف المسموحة وما هو خارج النطاق وحدود المعدل."},
+   {d:"github",h:"جهّز مراجعك",p:"PayloadsAllTheThings وHackTricks مفتوحتان بجانبك أثناء الفحص.",c:"git clone --depth 1 https://github.com/swisskyrepo/PayloadsAllTheThings.git"},
+   {d:"owasp",h:"اختر فئة واحدة وأتقنها",p:"ابدأ بـ A01 (كسر التحكم بالوصول)، فهي الأكثر ظهوراً في التقارير المقبولة. لا تشتت نفسك بعشر فئات."},
+   {d:"bounty",h:"استطلاع ضمن النطاق فقط",p:"بمعدل طلبات منخفض، ولا تخرج عن القائمة المسموحة.",c:"subfinder -d target.com -silent -o subs.txt"},
+   {d:"bounty",h:"اكتب تقريراً يُقبل",p:"عنوان واضح، خطوات مرقمة، الأثر، اقتراح الإصلاح. لا تنشر قبل إذن الشركة."}]},
+ audit:{pre:[],
+  core:[
+   {d:"kali",h:"اكتشف الأجهزة",p:"قائمة بالأجهزة الحية في شبكتك. أي جهاز لا تعرفه فهو أول ما يستحق الانتباه.",c:"nmap -sn 192.168.1.0/24"},
+   {d:"kali",h:"افحص الخدمات المكشوفة",p:"ركّز على المنافذ الشائعة وبسرعة معتدلة حتى لا تعطّل الأجهزة.",c:"nmap -sV -T3 --top-ports 100 192.168.1.10"},
+   {d:"kali",h:"افحص خادم الويب",p:"يكشف إعدادات وملفات معروفة الخطورة.",c:"nikto -h http://192.168.1.10 -o nikto.txt"},
+   {d:"owasp",h:"قارن النتائج بـ OWASP",p:"صنّف كل ملاحظة تحت فئة من Top 10 لتعرف أولوية الإصلاح."},
+   {d:"net",h:"أصلح ثم راقب",p:"أغلق المنافذ غير الضرورية وفعّل جدار الحماية، ثم أعد الفحص للتأكد.",c:"sudo ufw default deny incoming && sudo ufw allow ssh && sudo ufw enable"}]},
+ defend:{pre:[],
+  core:[
+   {d:"net",h:"أغلق الباب أولاً",p:"ارفض الوارد افتراضياً وافتح ما تحتاجه فقط.",c:"sudo ufw default deny incoming && sudo ufw allow ssh && sudo ufw enable"},
+   {d:"net",h:"اعرف ما يستمع على جهازك",p:"أي منفذ لا تفهم سببه يستحق التحقيق.",c:"sudo ss -tulpn"},
+   {d:"cloud",h:"راجع هويتك وصلاحياتك",p:"افحص من أنت في السحابة وما الذي تستطيع فعله. الصلاحيات الزائدة أكبر مصدر اختراق.",c:"aws sts get-caller-identity"},
+   {d:"cloud",h:"افحص إعدادات حسابك",p:"Prowler يقارن إعداداتك بمعايير CIS ويعطيك قائمة مرتبة بالخطورة.",c:"prowler aws"},
+   {d:"cloud",h:"افحص صور الحاويات قبل النشر",p:"اجعل الفحص جزءاً من خط النشر، لا خطوة يدوية.",c:"trivy image nginx:latest"},
+   {d:"net",h:"أضف المراقبة",p:"ركّب Wazuh أو Suricata لتجميع السجلات والتنبيه. الدفاع بلا مراقبة نصف دفاع."}]},
+ osint:{pre:[],
+  core:[
+   {d:"osint",h:"حدد ما تقيّمه",p:"اسمك، نطاق شركتك، أسماء المستخدمين التي تستعملها. اكتبها قبل أن تبدأ."},
+   {d:"osint",h:"ما الذي يكشفه نطاقك؟",p:"استخدم نطاقك أنت فقط.",c:"theHarvester -d target.com -b duckduckgo,crtsh -l 100"},
+   {d:"osint",h:"أين يظهر اسم مستخدمك؟",p:"اعرف حساباتك القديمة المنسية لتغلقها.",c:"sherlock your_username --timeout 10"},
+   {d:"osint",h:"ملفات مكشوفة بالخطأ",p:"اكتب هذا في محرك البحث لنطاقك.",c:"site:target.com filetype:pdf"},
+   {d:"osint",h:"قلّل بصمتك",p:"احذف الحسابات المنسية، وأخفِ بيانات التسجيل بخدمة خصوصية، وراجع إعدادات الظهور في حساباتك."}]}
+};
+const LEVELS={beginner:"مبتدئ — لم أجرب هذا من قبل",mid:"متوسط — جربت أدوات وأريد تنظيماً"};
+const byId=id=>DOMAINS.find(d=>d.id===id);
+const wzSteps=()=>{const p=PLANS[wz.goal];return (wz.level==="beginner"?p.pre:[]).concat(p.core)};
+
+function wzRender(){
+  wz.active=true; panel.scrollTop=0;
+  if(!wz.goal){
+    panel.innerHTML=`<h2>وش تبي تسوي؟</h2><p class="sub">اختر هدفك، وأرتب لك مساراً من المجالات السبعة خطوة بخطوة.</p>
+      ${Object.entries(GOALS).map(([k,g])=>`<button class="opt" data-goal="${k}">${esc(g.t)}<small>${esc(g.s)}</small></button>`).join("")}`;
+    return;
+  }
+  const g=GOALS[wz.goal];
+  if(!wz.level){
+    panel.innerHTML=`<button class="back" data-act="reset">← رجوع</button><h2>${esc(g.t)}</h2><p class="sub">ما مستواك الحالي؟ هذا يحدد هل أبدأ بك من التجهيز أو من صلب الموضوع.</p>
+      ${Object.entries(LEVELS).map(([k,t])=>`<button class="opt" data-level="${k}">${esc(t)}</button>`).join("")}`;
+    return;
+  }
+  if(g.gate && !wz.authorized){
+    panel.innerHTML=`<button class="back" data-act="resetLevel">← رجوع</button><h2>${esc(g.t)}</h2>
+      <div class="note">قبل أي فحص: الفحص بلا إذن مخالف للقانون، حتى لو كانت نيتك حسنة.</div>
+      <label class="gate"><input type="checkbox" id="wz-auth"><span>أؤكد أن الهدف جهاز أو شبكة أو موقع أملكه، أو لدي إذن كتابي من مالكه بفحصه.</span></label>
+      <div class="row"><button class="btn pri" id="wz-go" data-act="authorize" disabled>متابعة</button></div>`;
+    return;
+  }
+  const steps=wzSteps(), n=steps.length, cur=Math.min(wz.step,n);
+  const pct=Math.round(cur/n*100);
+  let html=`<button class="back" data-act="reset">← تغيير الهدف</button><h2>${esc(g.t)}</h2>
+    <p class="sub">${cur>=n?"أنهيت المسار كله. ":"الخطوة "+(cur+1)+" من "+n+". "}المستوى: ${esc(LEVELS[wz.level].split(" — ")[0])}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>`;
+  steps.forEach((s,i)=>{
+    const d=byId(s.d), st=i<cur?"done":i===cur?"cur":"todo";
+    html+=`<div class="st ${st}"><span class="n">${i<cur?"✓":i+1}</span><b>${esc(s.h)}</b>`;
+    if(st==="cur"){
+      html+=`<p>${esc(s.p)}</p>`;
+      if(s.c) html+=`<div class="cmd"><button type="button" data-copy="${esc(s.c)}">نسخ</button><code>${esc(s.c)}</code></div>`;
+      html+=`<div class="row"><button class="btn" data-act="open" data-dom="${d.id}">افتح «${esc(d.t)}» بتفاصيله</button><button class="btn pri" data-act="next">تم، الخطوة التالية</button></div>`;
+    }
+    html+=`</div>`;
+  });
+  if(cur>=n) html+=`<div class="step">مبروك. جرّب مساراً آخر، أو افتح أي مجال من الخريطة لتتعمق فيه.</div><div class="row"><button class="btn pri" data-act="reset">مسار جديد</button></div>`;
+  panel.innerHTML=html;
+  if(cur<n) highlight(byId(steps[cur].d));
+}
+
+panel.addEventListener("click",e=>{
+  const t=e.target.closest("[data-goal],[data-level],[data-act]"); if(!t) return;
+  if(t.dataset.goal){wz.goal=t.dataset.goal;wz.level=null;wz.step=0;wz.authorized=false;wzRender();}
+  else if(t.dataset.level){wz.level=t.dataset.level;wz.step=0;wzRender();}
+  else switch(t.dataset.act){
+    case "reset": Object.assign(wz,{goal:null,level:null,step:0,authorized:false}); wzRender(); break;
+    case "resetLevel": wz.level=null; wzRender(); break;
+    case "authorize": wz.authorized=true; wzRender(); break;
+    case "next": wz.step++; wzRender(); break;
+    case "open": select(byId(t.dataset.dom)); break;
+  }
+});
+panel.addEventListener("change",e=>{ if(e.target.id==="wz-auth") document.getElementById("wz-go").disabled=!e.target.checked; });
+const wzStart=()=>{Object.assign(wz,{goal:null,level:null,step:0,authorized:false});wzRender();history.replaceState(null,"",location.pathname)};
+document.getElementById("wz-open").addEventListener("click",wzStart);
+panel.addEventListener("click",e=>{ if(e.target.id==="wz-open2") wzStart(); });
 
 const start=DOMAINS.find(d=>"#"+d.id===location.hash); if(start) select(start,false);
 </script>
