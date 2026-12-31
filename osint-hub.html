@@ -6,18 +6,20 @@
 <title>مركز الأمن السيبراني — الخريطة الذهنية</title>
 <style>
   :root{
-    --bg:#0a0e14; --panel:#111823; --line:#1e2a3a; --text:#e6edf3; --muted:#8b9bb0;
-    --font: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+    --bg:#0a0e14; --panel:#111823; --line:#1e2a3a; --text:#e6edf3; --muted:#8b9bb0; --code:#070b11;
+    --font:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
   }
   *{box-sizing:border-box;margin:0}
-  body{font-family:var(--font);background:radial-gradient(1200px 700px at 50% 40%,#101a2a,var(--bg));color:var(--text);min-height:100vh;overflow-x:hidden}
-  header{padding:22px 28px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}
+  body{font-family:var(--font);background:radial-gradient(1200px 700px at 40% 30%,#101a2a,var(--bg));color:var(--text);min-height:100vh}
+  header{padding:18px 28px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
   header h1{font-size:20px;font-weight:700}
   header span{color:var(--muted);font-size:13px}
   .badge{margin-inline-start:auto;font-size:12px;padding:5px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
-  main{display:grid;grid-template-columns:1fr 380px;gap:0;min-height:calc(100vh - 70px)}
-  #map-wrap{position:relative;display:flex;align-items:center;justify-content:center;padding:10px}
-  svg{width:100%;max-width:860px;height:auto}
+  .warn{background:#1c1408;border-bottom:1px solid #3a2a0c;color:#f2c879;font-size:13px;padding:9px 28px;line-height:1.8}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 470px;min-height:calc(100vh - 110px)}
+  #map-wrap{display:flex;align-items:center;justify-content:center;padding:10px;position:sticky;top:0;height:calc(100vh - 110px)}
+  svg{width:100%;max-width:760px;max-height:100%}
   .link{stroke:var(--line);stroke-width:2;transition:.3s}
   .node{cursor:pointer;outline:none}
   .node circle.halo{fill:none;stroke-width:2;opacity:0;transition:.3s}
@@ -25,102 +27,259 @@
   .node text{fill:var(--text);font-family:var(--font);text-anchor:middle;pointer-events:none}
   .node .t{font-size:15px;font-weight:700}
   .node .s{font-size:11px;fill:var(--muted)}
-  .node:hover circle.body,.node:focus circle.body{transform-box:fill-box;transform-origin:center;transform:scale(1.08)}
+  .node:hover circle.body,.node:focus-visible circle.body{fill:#162234}
   .node.active circle.halo{opacity:.45}
   .node.active circle.body{fill:#162234}
   .center circle{fill:#0d1520;stroke:#3b82f6;stroke-width:3}
   .center text{font-size:16px;font-weight:800;fill:#fff;text-anchor:middle}
-  aside{border-inline-start:1px solid var(--line);background:rgba(17,24,35,.85);padding:26px;overflow:auto}
-  aside h2{font-size:22px;margin-bottom:6px}
-  aside .sub{color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:18px}
-  aside h3{font-size:13px;color:var(--muted);margin:18px 0 8px;letter-spacing:.3px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font-size:13px;padding:6px 12px;border-radius:8px;background:#0d1520;border:1px solid var(--line)}
-  .empty{color:var(--muted);line-height:2;margin-top:40px;text-align:center}
-  .step{margin-top:26px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12.5px;line-height:1.9}
-  @media (max-width:900px){
+  aside{border-inline-start:1px solid var(--line);background:rgba(17,24,35,.85);padding:24px;overflow:auto;max-height:calc(100vh - 110px);position:sticky;top:0}
+  aside h2{font-size:23px;margin-bottom:6px}
+  aside .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:14px}
+  aside h3{font-size:13px;color:var(--muted);margin:20px 0 10px}
+  .empty{color:var(--muted);line-height:2;margin-top:60px;text-align:center}
+  .card{background:#0d1520;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .card b{font-size:14px;display:block;margin-bottom:4px}
+  .card p{font-size:13px;color:var(--muted);line-height:1.85}
+  .cmd{display:flex;align-items:stretch;margin-top:9px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cmd code{flex:1;direction:ltr;text-align:left;font-family:var(--mono);font-size:12.5px;padding:8px 10px;overflow-x:auto;white-space:pre;color:#9be0ad}
+  .cmd button{border:0;border-inline-end:1px solid var(--line);background:#121c2b;color:var(--muted);font-family:var(--font);font-size:12px;padding:0 12px;cursor:pointer}
+  .cmd button:hover{color:#fff;background:#18253a}
+  .cmd button.ok{color:#22c55e}
+  .links{display:flex;flex-direction:column;gap:7px}
+  .links a{direction:ltr;text-align:left;font-size:13px;color:#7cb3ff;text-decoration:none;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:#0d1520}
+  .links a:hover{border-color:#3b82f6}
+  .links a small{display:block;direction:rtl;text-align:right;color:var(--muted);font-size:12px;margin-top:2px}
+  .note{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.9;background:#1c1408;border:1px solid #3a2a0c;color:#f2c879}
+  .step{margin-top:22px;padding:11px 13px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  @media (max-width:980px){
     main{grid-template-columns:1fr}
-    aside{border-inline-start:0;border-top:1px solid var(--line)}
+    #map-wrap{position:static;height:auto}
+    aside{position:static;max-height:none;border-inline-start:0;border-top:1px solid var(--line)}
   }
 </style>
 </head>
 <body>
 <header>
   <h1>مركز الأمن السيبراني</h1>
-  <span>خريطة ذهنية تفاعلية — للتعلم والاختبار المصرّح به فقط</span>
-  <div class="badge">الخطوة 1 من 5 — الهيكل والخريطة</div>
+  <span>خريطة ذهنية تفاعلية للتعلم والدفاع</span>
+  <div class="badge">الخطوة 2 من 5 — المحتوى والأوامر</div>
 </header>
+<div class="warn">⚠ كل الأوامر في هذه الصفحة للاستخدام على أنظمتك أنت، أو على أهداف لديك إذن مكتوب بفحصها، أو داخل مختبر تعليمي. استبدل <b dir="ltr">target.com</b> و<b dir="ltr">192.168.1.0/24</b> بهدفك المصرّح به فقط.</div>
 
 <main>
   <div id="map-wrap"><svg id="map" viewBox="0 0 800 800" role="img" aria-label="الخريطة الذهنية"></svg></div>
-  <aside id="panel">
-    <div class="empty">اضغط على أي مجال في الخريطة<br>لتظهر تفاصيله هنا.</div>
-  </aside>
+  <aside id="panel"><div class="empty">اضغط على أي مجال في الخريطة<br>لتظهر تفاصيله وأوامره هنا.</div></aside>
 </main>
 
 <script>
+/* ===== البيانات ===== */
 const DOMAINS = [
-  {id:"owasp", t:"OWASP Top 10", s:"أخطر الثغرات", c:"#f59e0b",
-   d:"أخطر عشر فئات من ثغرات تطبيقات الويب، وهي المرجع الأول لأي مختبر أو مطور.",
-   tags:["Injection","Broken Access Control","XSS","SSRF","Security Misconfiguration"]},
-  {id:"bounty", t:"Bug Bounty", s:"من الاستطلاع للتقرير", c:"#3b82f6",
-   d:"رحلة كاملة داخل برامج مكافآت الثغرات المصرّحة: قراءة النطاق، الاستطلاع، التحقق، ثم كتابة تقرير يُقبل.",
-   tags:["قراءة النطاق","Recon","التحقق","كتابة التقرير"]},
-  {id:"kali", t:"Kali Linux", s:"أدوات وأوامر", c:"#22c55e",
-   d:"فئات الأدوات الأساسية وأوامر التشغيل، لاستخدامها في مختبرك الخاص أو بإذن مكتوب.",
-   tags:["Nmap","Burp Suite","Wireshark","Metasploit","John"]},
-  {id:"net", t:"أمن الشبكة", s:"حماية ومراقبة", c:"#a855f7",
-   d:"بناء جدار الحماية والمراقبة: جدران نارية، كشف التسلل ومنعه، وتجميع السجلات في SIEM.",
-   tags:["Firewall","IDS/IPS","SIEM","Segmentation"]},
-  {id:"cloud", t:"أمن السحابة", s:"هوية وحاويات", c:"#eab308",
-   d:"إدارة الهوية والصلاحيات، وضبط الإعدادات السحابية، وتأمين Kubernetes.",
-   tags:["IAM","CSPM","Kubernetes","Secrets"]},
-  {id:"github", t:"أدوات GitHub", s:"مراجع ومستودعات", c:"#ef4444",
-   d:"مستودعات مرجعية مفتوحة للتعلم: قوالب الهجمات الدفاعية والتحقق، وأدلة الاختبار.",
-   tags:["PayloadsAllTheThings","HackTricks","Replica Skill"]},
-  {id:"osint", t:"OSINT", s:"مصادر علنية", c:"#94a3b8",
-   d:"جمع المعلومات من المصادر العلنية فقط، مع احترام القانون وخصوصية الأفراد.",
-   tags:["theHarvester","SpiderFoot","Sherlock","Google Dorks"]}
+{ id:"owasp", t:"OWASP Top 10", s:"أخطر الثغرات", c:"#f59e0b",
+  d:"أخطر عشر فئات لثغرات تطبيقات الويب (إصدار 2021). لكل فئة هنا سبب وجودها وسطر الدفاع الأهم.",
+  items:[
+   {h:"A01 — كسر التحكم بالوصول", p:"مستخدم يصل لبيانات أو وظائف ليست له. الدفاع: تحقق من الصلاحية في الخادم عند كل طلب، وارفض افتراضياً."},
+   {h:"A02 — فشل التشفير", p:"بيانات حساسة بلا تشفير أو بخوارزميات ضعيفة. الدفاع: TLS في كل مكان، وتخزين كلمات المرور بـ bcrypt أو Argon2."},
+   {h:"A03 — الحقن (SQL / XSS)", p:"مدخلات المستخدم تُنفّذ كأنها كود. الدفاع: استعلامات مهيأة (Prepared Statements) وترميز المخرجات."},
+   {h:"A04 — تصميم غير آمن", p:"خلل في المنطق قبل الكود. الدفاع: نمذجة التهديدات في مرحلة التصميم."},
+   {h:"A05 — إعدادات خاطئة", p:"كلمات مرور افتراضية، ورسائل أخطاء مفصلة، وخدمات مفتوحة. الدفاع: إعداد قياسي مقفل ومراجعة دورية."},
+   {h:"A06 — مكونات قديمة", p:"مكتبة بثغرة معروفة. الدفاع: فحص الاعتمادات آلياً وتحديثها بانتظام."},
+   {h:"A07 — فشل المصادقة", p:"تسجيل دخول ضعيف. الدفاع: مصادقة متعددة العوامل وحد لمحاولات الدخول."},
+   {h:"A08 — سلامة البرمجيات والبيانات", p:"تحديثات أو حزم بلا توقيع. الدفاع: التحقق من التوقيعات وتأمين خط النشر CI/CD."},
+   {h:"A09 — ضعف السجلات والمراقبة", p:"هجوم يمر بلا أحد يلاحظه. الدفاع: سجّل الأحداث الأمنية ونبّه عليها."},
+   {h:"A10 — SSRF", p:"الخادم يُخدع ليطلب عنواناً داخلياً. الدفاع: قائمة بيضاء للوجهات وحجب نطاقات الشبكة الداخلية."}
+  ],
+  cmds:[
+   {h:"مختبر قانوني للتدرب (OWASP Juice Shop)", p:"تطبيق ضعيف عمداً يعمل على جهازك فقط.", c:"docker run -d --name juice -p 127.0.0.1:3000:3000 bkimminich/juice-shop"},
+   {h:"فحص اعتمادات مشروع Node بحثاً عن ثغرات", p:"يعمل على مشروعك أنت.", c:"npm audit --production"}
+  ],
+  links:[
+   ["https://owasp.org/Top10/","الصفحة الرسمية لقائمة Top 10"],
+   ["https://cheatsheetseries.owasp.org/","أوراق الدفاع السريعة لكل ثغرة"],
+   ["https://github.com/juice-shop/juice-shop","مختبر Juice Shop"],
+   ["https://portswigger.net/web-security","أكاديمية PortSwigger المجانية بمختبرات تفاعلية"]
+  ]},
+{ id:"bounty", t:"Bug Bounty", s:"من الاستطلاع للتقرير", c:"#3b82f6",
+  d:"المسار الصحيح داخل برامج مكافآت الثغرات: لا تبدأ بالأدوات، ابدأ بقراءة النطاق.",
+  items:[
+   {h:"1) اختر برنامجاً وافهم النطاق", p:"اقرأ In-Scope وOut-of-Scope وقواعد الاختبار حرفياً. أي شيء خارج النطاق ممنوع ولو بدا مغرياً."},
+   {h:"2) الاستطلاع (Recon)", p:"حصر النطاقات الفرعية والخدمات الحية ضمن النطاق المسموح فقط، بمعدل طلبات لطيف."},
+   {h:"3) البحث والتحقق", p:"ركز على فئة واحدة من OWASP كل مرة. أثبت الأثر بأقل قدر من البيانات، ولا تقرأ بيانات مستخدمين حقيقيين."},
+   {h:"4) كتابة التقرير", p:"عنوان واضح، خطوات إعادة إنتاج مرقمة، الأثر الأمني، اقتراح الإصلاح. التقرير الجيد يُقبل أسرع."},
+   {h:"5) المتابعة", p:"لا تنشر شيئاً قبل إذن الشركة، وكن مهذباً في المراسلة."}
+  ],
+  cmds:[
+   {h:"قائمة النطاقات الفرعية (للنطاق المصرّح به)", p:"أداة subfinder سلبية تعتمد على مصادر علنية.", c:"subfinder -d target.com -silent -o subs.txt"},
+   {h:"أي النطاقات حية؟", p:"استخدم معدلاً منخفضاً.", c:"httpx -l subs.txt -rl 10 -status-code -title -o live.txt"}
+  ],
+  links:[
+   ["https://hackerone.com/directory/programs","برامج HackerOne"],
+   ["https://bugcrowd.com/engagements","برامج Bugcrowd"],
+   ["https://www.intigriti.com/programs","برامج Intigriti"],
+   ["https://yeswehack.com/programs","برامج YesWeHack"]
+  ],
+  note:"لا تختبر أي نطاق لا يظهر صراحة في النطاق المسموح للبرنامج. الاختبار بلا إذن جريمة حتى لو كانت نيتك حسنة."},
+{ id:"kali", t:"Kali Linux", s:"أدوات وأوامر", c:"#22c55e",
+  d:"فئات الأدوات الأساسية وأوامر تشغيلها. استخدمها في مختبرك أو على أنظمة تملك إذناً بفحصها.",
+  items:[
+   {h:"Nmap — اكتشاف الشبكة والخدمات", p:"الأداة الأولى في أي فحص: ما المفتوح وما إصدار الخدمة."},
+   {h:"Burp Suite — وسيط اعتراض لتطبيقات الويب", p:"تراقب الطلبات وتعدّلها يدوياً لتفهم سلوك التطبيق."},
+   {h:"Wireshark — تحليل حركة الشبكة", p:"التقاط الحزم وقراءتها لفهم البروتوكولات واكتشاف الشذوذ."},
+   {h:"Nikto — فحص إعدادات خادم الويب", p:"يكشف ملفات وإعدادات معروفة الخطورة."},
+   {h:"John / Hashcat — اختبار قوة كلمات المرور", p:"على هاشات حسابك أنت في مختبرك لتقيس متانة سياستك."}
+  ],
+  cmds:[
+   {h:"تحديث Kali", p:"ابدأ كل جلسة بنظام محدث.", c:"sudo apt update && sudo apt full-upgrade -y"},
+   {h:"اكتشاف الأجهزة في شبكتك المنزلية", p:"فحص Ping فقط بلا منافذ.", c:"nmap -sn 192.168.1.0/24"},
+   {h:"فحص الخدمات وإصداراتها على جهاز تملكه", p:"المنافذ الشائعة فقط وبسرعة معتدلة.", c:"nmap -sV -T3 --top-ports 100 192.168.1.10"},
+   {h:"فحص خادم ويب تملكه", p:"يحفظ التقرير في ملف.", c:"nikto -h http://192.168.1.10 -o nikto.txt"},
+   {h:"التقاط حركة واجهة الشبكة", p:"ثم افتح الملف في Wireshark.", c:"sudo tcpdump -i eth0 -w capture.pcap -c 500"}
+  ],
+  links:[
+   ["https://www.kali.org/tools/","فهرس أدوات Kali الرسمي"],
+   ["https://nmap.org/book/man.html","دليل Nmap"],
+   ["https://www.kali.org/docs/","توثيق Kali"],
+   ["https://tryhackme.com/","TryHackMe — مختبرات مرشدة للمبتدئين"]
+  ]},
+{ id:"net", t:"أمن الشبكة", s:"حماية ومراقبة", c:"#a855f7",
+  d:"الجانب الدفاعي: كيف تحمي شبكتك وترى ما يجري فيها.",
+  items:[
+   {h:"جدار الحماية (Firewall)", p:"ارفض كل الوارد افتراضياً وافتح ما تحتاجه فقط."},
+   {h:"IDS / IPS", p:"أنظمة كشف التسلل ومنعه، مثل Suricata وSnort، تقارن الحركة بتواقيع هجمات معروفة."},
+   {h:"SIEM", p:"تجميع السجلات من كل الأجهزة في مكان واحد وربط الأحداث ببعضها (Wazuh، Splunk، Elastic)."},
+   {h:"تقسيم الشبكة (Segmentation)", p:"افصل الضيوف وإنترنت الأشياء عن أجهزتك الحساسة بشبكات VLAN."},
+   {h:"VPN وزيرو ترست", p:"لا ثقة تلقائية بأي جهاز داخل الشبكة، والتحقق مستمر."}
+  ],
+  cmds:[
+   {h:"جدار حماية بسيط على Linux", p:"رفض الوارد وإبقاء SSH مفتوحاً.", c:"sudo ufw default deny incoming && sudo ufw allow ssh && sudo ufw enable"},
+   {h:"ما المنافذ التي تستمع على جهازك؟", p:"راجع كل منفذ غير متوقع.", c:"sudo ss -tulpn"},
+   {h:"حظر من يخمّن كلمة سر SSH", p:"تثبيت Fail2ban.", c:"sudo apt install -y fail2ban && sudo fail2ban-client status sshd"},
+   {h:"اختبار إعداد Suricata", p:"قبل تشغيله.", c:"sudo suricata -T -c /etc/suricata/suricata.yaml"}
+  ],
+  links:[
+   ["https://suricata.io/","Suricata — IDS/IPS مفتوح المصدر"],
+   ["https://wazuh.com/","Wazuh — منصة SIEM/XDR مجانية"],
+   ["https://securityonionsolutions.com/","Security Onion — توزيعة للمراقبة"],
+   ["https://www.cisecurity.org/cis-benchmarks","معايير CIS للإعداد الآمن"]
+  ]},
+{ id:"cloud", t:"أمن السحابة", s:"هوية وحاويات", c:"#eab308",
+  d:"أغلب اختراقات السحابة سببها إعدادات خاطئة وصلاحيات زائدة، لا ثغرات معقدة.",
+  items:[
+   {h:"IAM — الهوية والصلاحيات", p:"مبدأ أقل صلاحية، وفعّل MFA، وأزل مفاتيح الوصول القديمة."},
+   {h:"CSPM — مراقبة وضع أمن السحابة", p:"فحص مستمر للإعدادات الخطرة مثل الحاويات العامة (Public Buckets)."},
+   {h:"Kubernetes", p:"فعّل RBAC وسياسات الشبكة، ولا تشغّل الحاويات بصلاحيات root."},
+   {h:"إدارة الأسرار", p:"لا مفاتيح داخل الكود. استخدم Vault أو مدير أسرار المزود."},
+   {h:"فحص صور الحاويات", p:"افحص الصورة قبل النشر وليس بعده."}
+  ],
+  cmds:[
+   {h:"من أنا في AWS الآن؟", p:"للتأكد من الحساب والدور.", c:"aws sts get-caller-identity"},
+   {h:"فحص حساب AWS الخاص بك", p:"Prowler يقارن إعداداتك بمعايير CIS.", c:"prowler aws"},
+   {h:"فحص صورة حاوية بحثاً عن ثغرات", p:"أداة Trivy.", c:"trivy image nginx:latest"},
+   {h:"ما الذي تستطيع فعله في كلستر Kubernetes؟", p:"لمراجعة صلاحياتك.", c:"kubectl auth can-i --list"}
+  ],
+  links:[
+   ["https://github.com/prowler-cloud/prowler","Prowler — فحص أمن السحابة"],
+   ["https://github.com/aquasecurity/trivy","Trivy — فحص الحاويات والبنية"],
+   ["https://github.com/aquasecurity/kube-bench","kube-bench — معايير CIS لـ Kubernetes"],
+   ["https://flaws.cloud/","flaws.cloud — مختبر AWS تعليمي"]
+  ]},
+{ id:"github", t:"أدوات GitHub", s:"مراجع ومستودعات", c:"#ef4444",
+  d:"مستودعات مفتوحة تُعد مراجع للتعلم، تحفظ بها المعرفة بدل حفظ الأوامر.",
+  items:[
+   {h:"PayloadsAllTheThings", p:"مرجع ضخم للمدخلات المستخدمة في اختبار الثغرات، مرتب حسب نوع الثغرة."},
+   {h:"HackTricks", p:"كتاب تقني ضخم لأساليب الاختبار والتحقق."},
+   {h:"SecLists", p:"قوائم الكلمات (مستخدمون، مسارات، كلمات مرور) المستخدمة بالفحص."},
+   {h:"Awesome Security", p:"فهارس منسقة لأفضل الأدوات والمراجع."}
+  ],
+  cmds:[
+   {h:"نسخ مرجع PayloadsAllTheThings", p:"للقراءة دون اتصال.", c:"git clone --depth 1 https://github.com/swisskyrepo/PayloadsAllTheThings.git"},
+   {h:"نسخ قوائم SecLists", p:"حجمه كبير.", c:"git clone --depth 1 https://github.com/danielmiessler/SecLists.git"}
+  ],
+  links:[
+   ["https://github.com/swisskyrepo/PayloadsAllTheThings","PayloadsAllTheThings"],
+   ["https://book.hacktricks.wiki/","HackTricks"],
+   ["https://github.com/danielmiessler/SecLists","SecLists"],
+   ["https://github.com/sbilly/awesome-security","Awesome Security"]
+  ]},
+{ id:"osint", t:"OSINT", s:"مصادر علنية", c:"#94a3b8",
+  d:"جمع المعلومات من مصادر علنية فقط. أفضل استخدام له تقييم بصمتك الرقمية أنت ومؤسستك.",
+  items:[
+   {h:"theHarvester", p:"يجمع بريداً ونطاقات فرعية وأسماء من محركات البحث، مفيد لمعرفة ما تكشفه مؤسستك عن نفسها."},
+   {h:"SpiderFoot", p:"أتمتة جمع المعلومات من عشرات المصادر مع واجهة ويب."},
+   {h:"Sherlock", p:"البحث عن اسم مستخدم عبر مواقع كثيرة، وأنسب لفحص حساباتك أنت."},
+   {h:"Google Dorks", p:"عوامل بحث متقدمة لاكتشاف ملفات حساسة معروضة بالخطأ على نطاقك."}
+  ],
+  cmds:[
+   {h:"ما الذي يكشفه نطاقك علناً؟", p:"استخدم نطاقك أنت.", c:"theHarvester -d target.com -b duckduckgo,crtsh -l 100"},
+   {h:"أين يظهر اسم مستخدمك؟", p:"على اسمك أنت.", c:"sherlock your_username --timeout 10"},
+   {h:"تشغيل واجهة SpiderFoot محلياً", p:"ثم افتح المتصفح على العنوان.", c:"spiderfoot -l 127.0.0.1:5001"},
+   {h:"Dork: ملفات PDF معروضة على نطاقك", p:"اكتبه في محرك البحث.", c:"site:target.com filetype:pdf"},
+   {h:"Dork: قوائم مجلدات مكشوفة", p:"اكتبه في محرك البحث.", c:"site:target.com intitle:\"index of\""}
+  ],
+  links:[
+   ["https://github.com/laramies/theHarvester","theHarvester"],
+   ["https://github.com/smicallef/spiderfoot","SpiderFoot"],
+   ["https://github.com/sherlock-project/sherlock","Sherlock"],
+   ["https://osintframework.com/","OSINT Framework — خريطة مصادر"]
+  ],
+  note:"التجميع العلني ليس رخصة للمطاردة. لا تجمع معلومات عن أفراد بقصد الإيذاء أو التتبع، وراجع قوانين الخصوصية في بلدك."}
 ];
 
+/* ===== الأدوات ===== */
 const NS="http://www.w3.org/2000/svg", svg=document.getElementById("map");
 const cx=400, cy=400, R=265;
 const el=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-// روابط أولاً حتى تبقى تحت العقد
 const links = DOMAINS.map((d,i)=>{
   const a=-Math.PI/2 + i*2*Math.PI/DOMAINS.length;
   d.x=cx+R*Math.cos(a); d.y=cy+R*Math.sin(a);
   return el("line",{class:"link",x1:cx,y1:cy,x2:d.x,y2:d.y,"data-id":d.id});
 });
-
-// المركز
 const cg=el("g",{class:"center"});
 el("circle",{cx,cy,r:62},cg);
-const ct=el("text",{x:cx,y:cy-4},cg); ct.textContent="الأمن";
-const ct2=el("text",{x:cx,y:cy+18},cg); ct2.textContent="السيبراني";
+el("text",{x:cx,y:cy-4},cg).textContent="الأمن";
+el("text",{x:cx,y:cy+18},cg).textContent="السيبراني";
 
 const panel=document.getElementById("panel");
-function select(d){
+function select(d, push=true){
   document.querySelectorAll(".node").forEach(n=>n.classList.toggle("active",n.dataset.id===d.id));
   links.forEach(l=>{const on=l.dataset.id===d.id;l.style.stroke=on?d.c:"";l.style.strokeWidth=on?4:2});
   panel.innerHTML=`
-    <h2 style="color:${d.c}">${d.t}</h2>
-    <p class="sub">${d.d}</p>
-    <h3>أبرز المحاور</h3>
-    <div class="chips">${d.tags.map(x=>`<span class="chip" dir="ltr">${x}</span>`).join("")}</div>
-    <div class="step">المحتوى التفصيلي (أوامر قابلة للنسخ + روابط) يأتي في الخطوة 2، والمرشد الذي ينصحك بحسب هدفك في الخطوة 3.</div>`;
+    <h2 style="color:${d.c}">${esc(d.t)}</h2>
+    <p class="sub">${esc(d.d)}</p>
+    <h3>المفاهيم الأساسية</h3>
+    ${d.items.map(i=>`<div class="card"><b>${esc(i.h)}</b><p>${esc(i.p)}</p></div>`).join("")}
+    <h3>أوامر قابلة للنسخ</h3>
+    ${d.cmds.map(c=>`<div class="card"><b>${esc(c.h)}</b><p>${esc(c.p)}</p>
+      <div class="cmd"><button type="button" data-copy="${esc(c.c)}">نسخ</button><code>${esc(c.c)}</code></div></div>`).join("")}
+    <h3>مراجع وروابط</h3>
+    <div class="links">${d.links.map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https:\/\//,""))}<small>${esc(t)}</small></a>`).join("")}</div>
+    ${d.note?`<div class="note">${esc(d.note)}</div>`:""}
+    <div class="step">الخطوة 3 القادمة: مرشد يسألك "وش تبي تسوي؟" ويرتب لك المسار المناسب من هذه المجالات.</div>`;
+  panel.scrollTop=0;
+  if(push) history.replaceState(null,"","#"+d.id);
 }
+
+panel.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-copy]"); if(!b) return;
+  const txt=b.dataset.copy;
+  try{ await navigator.clipboard.writeText(txt); }
+  catch{ const t=document.createElement("textarea"); t.value=txt; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const old=b.textContent; b.textContent="تم ✓"; b.classList.add("ok");
+  setTimeout(()=>{b.textContent=old;b.classList.remove("ok")},1400);
+});
 
 DOMAINS.forEach(d=>{
   const g=el("g",{class:"node",tabindex:0,role:"button","data-id":d.id,"aria-label":d.t});
   el("circle",{class:"halo",cx:d.x,cy:d.y,r:78,stroke:d.c},g);
   el("circle",{class:"body",cx:d.x,cy:d.y,r:62,stroke:d.c},g);
-  const t=el("text",{class:"t",x:d.x,y:d.y-2},g); t.textContent=d.t;
-  const s=el("text",{class:"s",x:d.x,y:d.y+18},g); s.textContent=d.s;
+  el("text",{class:"t",x:d.x,y:d.y-2},g).textContent=d.t;
+  el("text",{class:"s",x:d.x,y:d.y+18},g).textContent=d.s;
   g.addEventListener("click",()=>select(d));
   g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d)}});
 });
+
+const start=DOMAINS.find(d=>"#"+d.id===location.hash); if(start) select(start,false);
 </script>
 </body>
 </html>
