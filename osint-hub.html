@@ -72,6 +72,18 @@
   .gate{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.8;color:#f2c879}
   .gate input{margin-top:6px}
   .back{background:none;border:0;color:var(--muted);font-family:var(--font);font-size:12.5px;cursor:pointer;margin-bottom:12px}
+  .fld{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .fld label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .fld select,.ans{width:100%;font-family:var(--font);font-size:13px;color:var(--text);background:#0d1520;border:1px solid var(--line);border-radius:8px;padding:8px}
+  .ans{direction:ltr;text-align:left;font-family:var(--mono)}
+  .score{display:flex;align-items:center;gap:16px;background:#0d1520;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .score .big{font-size:42px;font-weight:800;line-height:1}
+  .score .sev{font-size:15px;font-weight:700}
+  .pre{font-family:var(--mono);direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px;line-height:1.7;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;color:#cbd5e1;margin-top:8px}
+  .flag{margin-top:10px;font-family:var(--mono);direction:ltr;text-align:left;color:#86efac;background:#0b2415;border:1px solid #14532d;border-radius:8px;padding:9px 11px;font-size:13px}
+  .bad{margin-top:8px;color:#fca5a5;font-size:13px}
+  .chips2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chips2 .btn{font-size:12px;padding:6px 10px}
   @media (max-width:980px){
     main{grid-template-columns:1fr}
     #map-wrap{position:static;height:auto}
@@ -84,7 +96,9 @@
   <h1>مركز الأمن السيبراني</h1>
   <span>خريطة ذهنية تفاعلية للتعلم والدفاع</span>
   <button class="wz-btn" id="wz-open" type="button">🧭 المرشد: وش تبي تسوي؟</button>
-  <div class="badge">الخطوة 3 من 5 — المرشد التفاعلي</div>
+  <button class="wz-btn" id="cv-open" type="button">🧮 حاسبة CVSS</button>
+  <button class="wz-btn" id="ctf-open" type="button">🚩 مختبر CTF</button>
+  <div class="badge">الخطوة 4 من 5 — CVSS وCTF</div>
 </header>
 <div class="warn">⚠ كل الأوامر في هذه الصفحة للاستخدام على أنظمتك أنت، أو على أهداف لديك إذن مكتوب بفحصها، أو داخل مختبر تعليمي. استبدل <b dir="ltr">target.com</b> و<b dir="ltr">192.168.1.0/24</b> بهدفك المصرّح به فقط.</div>
 
@@ -412,6 +426,111 @@ panel.addEventListener("change",e=>{ if(e.target.id==="wz-auth") document.getEle
 const wzStart=()=>{Object.assign(wz,{goal:null,level:null,step:0,authorized:false});wzRender();history.replaceState(null,"",location.pathname)};
 document.getElementById("wz-open").addEventListener("click",wzStart);
 panel.addEventListener("click",e=>{ if(e.target.id==="wz-open2") wzStart(); });
+
+/* ===== حاسبة CVSS 3.1 ===== */
+const CV={
+ AV:{n:"متجه الهجوم",o:{N:["الشبكة",.85],A:["شبكة مجاورة",.62],L:["محلي",.55],P:["فيزيائي",.2]}},
+ AC:{n:"تعقيد الهجوم",o:{L:["منخفض",.77],H:["مرتفع",.44]}},
+ PR:{n:"الصلاحيات المطلوبة",o:{N:["بلا",.85],L:["منخفضة",.62],H:["مرتفعة",.27]}},
+ UI:{n:"تفاعل المستخدم",o:{N:["لا يلزم",.85],R:["يلزم",.62]}},
+ S:{n:"النطاق",o:{U:["لا يتغير",0],C:["يتغير",0]}},
+ C:{n:"السرية",o:{H:["عالي",.56],L:["منخفض",.22],N:["لا أثر",0]}},
+ I:{n:"السلامة",o:{H:["عالي",.56],L:["منخفض",.22],N:["لا أثر",0]}},
+ A:{n:"التوفر",o:{H:["عالي",.56],L:["منخفض",.22],N:["لا أثر",0]}}
+};
+const CV_PRESETS=[
+ ["حقن SQL بلا مصادقة",{AV:"N",AC:"L",PR:"N",UI:"N",S:"U",C:"H",I:"H",A:"H"}],
+ ["XSS مخزن",{AV:"N",AC:"L",PR:"L",UI:"R",S:"C",C:"L",I:"L",A:"N"}],
+ ["كسر تحكم أفقي (IDOR)",{AV:"N",AC:"L",PR:"L",UI:"N",S:"U",C:"H",I:"N",A:"N"}],
+ ["ثغرة محلية تتطلب وصول فيزيائي",{AV:"P",AC:"L",PR:"N",UI:"N",S:"U",C:"H",I:"H",A:"H"}]
+];
+let cvState={AV:"N",AC:"L",PR:"N",UI:"N",S:"U",C:"H",I:"H",A:"H"};
+function roundUp(x){const i=Math.round(x*100000);return i%10000===0?i/100000:(Math.floor(i/10000)+1)/10}
+function cvScore(m){
+  const ch=m.S==="C", pr={N:.85,L:ch?.68:.62,H:ch?.5:.27}[m.PR];
+  const iss=1-(1-CV.C.o[m.C][1])*(1-CV.I.o[m.I][1])*(1-CV.A.o[m.A][1]);
+  const imp=ch?7.52*(iss-.029)-3.25*Math.pow(iss-.02,15):6.42*iss;
+  const ex=8.22*CV.AV.o[m.AV][1]*CV.AC.o[m.AC][1]*pr*CV.UI.o[m.UI][1];
+  if(imp<=0) return 0;
+  return ch?roundUp(Math.min(1.08*(imp+ex),10)):roundUp(Math.min(imp+ex,10));
+}
+function cvSev(x){return x===0?["بلا خطورة","#94a3b8"]:x<4?["منخفضة","#22c55e"]:x<7?["متوسطة","#eab308"]:x<9?["عالية","#f97316"]:["حرجة","#ef4444"]}
+function cvRender(){
+  wz.active=true;
+  const sc=cvScore(cvState), [sev,col]=cvSev(sc), vec="CVSS:3.1/"+Object.keys(CV).map(k=>k+":"+cvState[k]).join("/");
+  panel.innerHTML=`<h2>حاسبة CVSS 3.1</h2>
+   <p class="sub">قدّر خطورة الثغرة بالمعيار الذي تستخدمه برامج Bug Bounty وتقارير الثغرات. جرّب الأمثلة الجاهزة ثم غيّر الخيارات لترى الأثر.</p>
+   <div class="chips2">${CV_PRESETS.map((p,i)=>`<button class="btn" data-cvp="${i}">${esc(p[0])}</button>`).join("")}</div>
+   <div class="fld">${Object.entries(CV).map(([k,m])=>`<div><label>${esc(m.n)} (${k})</label>
+     <select data-cvk="${k}">${Object.entries(m.o).map(([v,o])=>`<option value="${v}"${cvState[k]===v?" selected":""}>${esc(o[0])}</option>`).join("")}</select></div>`).join("")}</div>
+   <div class="score"><div class="big" style="color:${col}">${sc.toFixed(1)}</div><div><div class="sev" style="color:${col}">${sev}</div><div class="sub" style="margin:0;font-size:12px">من 10</div></div></div>
+   <div class="bar"><i style="width:${sc*10}%;background:${col}"></i></div>
+   <div class="cmd"><button type="button" data-copy="${esc(vec)}">نسخ</button><code>${esc(vec)}</code></div>
+   <div class="note">الحاسبة تقدر الخطورة الفنية فقط. في تقريرك اشرح أيضاً الأثر على العمل، فالمقيّم يقرر بناءً على السياق.</div>`;
+}
+
+/* ===== مختبر CTF تعليمي ===== */
+const CTF=[
+ {id:1,t:"ليس تشفيراً",pts:10,
+  q:"وجدت هذه السلسلة في ملف إعدادات. فُكّها لتعرف ما تخفيه. تلميح: هذا ترميز وليس تشفيراً.",
+  data:"RkxBR3tiYXNlNjRfaXNfbm90X2VuY3J5cHRpb259",cmd:"echo 'RkxBR3tiYXNlNjRfaXNfbm90X2VuY3J5cHRpb259' | base64 -d",
+  ans:"flag{base64_is_not_encryption}",flag:"FLAG{base64_is_not_encryption}",ph:"الصق ناتج فك الترميز"},
+ {id:2,t:"من يخمّن كلمة السر؟",pts:20,
+  q:"هذا مقتطف من سجل SSH. ما عنوان IP الذي نفّذ أكبر عدد من محاولات الدخول الفاشلة؟",
+  data:"Jan 02 10:01:11 sshd: Failed password for root from 198.51.100.7\nJan 02 10:01:14 sshd: Failed password for admin from 203.0.113.45\nJan 02 10:01:15 sshd: Failed password for root from 203.0.113.45\nJan 02 10:01:16 sshd: Accepted password for sara from 192.0.2.10\nJan 02 10:01:17 sshd: Failed password for test from 203.0.113.45\nJan 02 10:01:19 sshd: Failed password for oracle from 203.0.113.45\nJan 02 10:01:21 sshd: Failed password for root from 198.51.100.7",
+  ans:"203.0.113.45",flag:"FLAG{brute_force_detected}",ph:"عنوان IP"},
+ {id:3,t:"اكتشف الخلل في الكود",pts:20,
+  q:"هذا الكود فيه ثغرة من OWASP A03. أي إصلاح هو الصحيح؟",
+  data:"query = \"SELECT * FROM users WHERE name = '\" + name + \"'\"\ndb.execute(query)",
+  choices:["تنظيف المدخلات بحذف علامة ' فقط","استعلام مهيأ: db.execute('... WHERE name = ?', [name])","تشفير اسم المستخدم بـ Base64 قبل الاستعلام"],
+  correct:1,flag:"FLAG{parameterized_queries}"},
+ {id:4,t:"شيفرة قيصر",pts:15,
+  q:"رسالة مشفرة بإزاحة 3 حروف (قيصر). فُكّها. تلميح: كل حرف يُعاد 3 خطوات إلى الوراء في الأبجدية. والنتيجة مبدأ دفاعي مهم.",
+  data:"ohdvw sulylohjh",ans:"least privilege",flag:"FLAG{caesar_is_weak}",ph:"النص الأصلي بالإنجليزية"},
+ {id:5,t:"ترويسة الأمان الناقصة",pts:15,
+  q:"موقع يعمل بـ HTTPS لكن المتصفح قد يقبل أول زيارة عبر HTTP. أي ترويسة استجابة تُجبر المتصفح على استخدام HTTPS دائماً؟",
+  data:"HTTP/1.1 200 OK\nContent-Type: text/html\nX-Content-Type-Options: nosniff\nServer: nginx",
+  choices:["Content-Security-Policy","Strict-Transport-Security","X-Frame-Options"],correct:1,flag:"FLAG{hsts_enabled}"}
+];
+const ctf={open:null,solved:{},hint:{}};
+const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g," ");
+function ctfRender(){
+  wz.active=true;
+  const total=CTF.reduce((a,c)=>a+c.pts,0), got=CTF.filter(c=>ctf.solved[c.id]).reduce((a,c)=>a+c.pts,0);
+  let h=`<h2>مختبر CTF تعليمي</h2><p class="sub">خمسة تحديات دفاعية وتحليلية تجري كلها داخل هذه الصفحة. لا تلمس أي نظام حقيقي.</p>
+   <div class="bar"><i style="width:${got/total*100}%"></i></div><p class="sub" style="font-size:12.5px">النقاط: ${got} من ${total}</p>`;
+  CTF.forEach(c=>{
+    const done=!!ctf.solved[c.id], op=ctf.open===c.id;
+    h+=`<div class="st ${done?"done":op?"cur":""}" style="${done?"":"opacity:1"}"><span class="n">${done?"✓":c.id}</span><b>${esc(c.t)}</b> <span style="color:var(--muted);font-size:12px">— ${c.pts} نقطة</span>`;
+    if(op&&!done){
+      h+=`<p>${esc(c.q)}</p><div class="pre">${esc(c.data)}</div>`;
+      if(c.choices) h+=`<div style="margin-top:10px">${c.choices.map((t,i)=>`<button class="opt" data-ctfc="${i}">${esc(t)}</button>`).join("")}</div>`;
+      else h+=`<div class="row"><input class="ans" id="ctf-in" placeholder="${esc(c.ph)}" autocomplete="off"><button class="btn pri" data-ctfsub="1">تحقق</button></div>`;
+      if(c.cmd) h+=`<div style="margin-top:8px;font-size:12.5px;color:var(--muted)">${ctf.hint[c.id]?`تلميح: جرّب هذا الأمر في الطرفية <div class="cmd"><button type="button" data-copy="${esc(c.cmd)}">نسخ</button><code>${esc(c.cmd)}</code></div>`:`<button class="btn" data-ctfh="1">أريد تلميحاً</button>`}</div>`;
+      if(ctf.err===c.id) h+=`<div class="bad">إجابة غير صحيحة. أعد المحاولة.</div>`;
+    } else if(done){ h+=`<div class="flag">${esc(c.flag)}</div>`; }
+    else h+=`<div class="row"><button class="btn" data-ctfo="${c.id}">افتح التحدي</button></div>`;
+    h+=`</div>`;
+  });
+  if(got===total) h+=`<div class="note" style="background:#0b2415;border-color:#14532d;color:#86efac">أنهيت كل التحديات. هذه كلها مفاهيم دفاعية: فهمت لماذا يقع الخطأ وكيف يُصلح.</div>`;
+  h+=`<div class="step">ملاحظة: الإجابات داخل كود الصفحة، فالمختبر للتعلم فقط وليس مسابقة رسمية.</div>`;
+  panel.innerHTML=h;
+}
+function ctfSolve(c){ctf.solved[c.id]=true;ctf.err=null;ctf.open=null;ctfRender()}
+
+panel.addEventListener("click",e=>{
+  const t=e.target.closest("[data-cvp],[data-ctfo],[data-ctfc],[data-ctfsub],[data-ctfh]"); if(!t) return;
+  if(t.dataset.cvp!==undefined){cvState={...CV_PRESETS[+t.dataset.cvp][1]};cvRender();return}
+  if(t.dataset.ctfo){ctf.open=+t.dataset.ctfo;ctf.err=null;ctfRender();return}
+  const c=CTF.find(x=>x.id===ctf.open); if(!c) return;
+  if(t.dataset.ctfh){ctf.hint[c.id]=true;ctfRender();return}
+  if(t.dataset.ctfc!==undefined){ if(+t.dataset.ctfc===c.correct) ctfSolve(c); else {ctf.err=c.id;ctfRender()} return}
+  if(t.dataset.ctfsub){ if(norm(document.getElementById("ctf-in").value)===norm(c.ans)) ctfSolve(c); else {ctf.err=c.id;ctfRender()} }
+});
+panel.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="ctf-in") panel.querySelector("[data-ctfsub]").click(); });
+panel.addEventListener("change",e=>{ const k=e.target.dataset.cvk; if(k){cvState[k]=e.target.value;cvRender();} });
+document.getElementById("cv-open").addEventListener("click",()=>{cvRender();history.replaceState(null,"",location.pathname)});
+document.getElementById("ctf-open").addEventListener("click",()=>{ctf.open=null;ctfRender();history.replaceState(null,"",location.pathname)});
 
 const start=DOMAINS.find(d=>"#"+d.id===location.hash); if(start) select(start,false);
 </script>
